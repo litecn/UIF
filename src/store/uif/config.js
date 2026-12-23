@@ -130,7 +130,7 @@ export function newDefaultDirectIn() {
   res.transport.address = "0.0.0.0";
   res.transport.port = 53;
   res.id = uuidv4();
-  res.setting = {};
+  res.setting = { network: "tcp+udp" };
   return res;
 }
 

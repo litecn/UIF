@@ -91,6 +91,11 @@
     <http v-if="outbound_obj.protocol == 'http'" :outbound_obj="outbound_obj" />
 
     <tun v-if="outbound_obj.protocol == 'tun'" :outbound_obj="outbound_obj" />
+
+    <direct
+      v-if="outbound_obj.protocol == 'direct'"
+      :outbound_obj="outbound_obj"
+    />
   </div>
 </template>
 
@@ -110,6 +115,7 @@ import Wireguard from "./wireguard.vue";
 import http from "./http.vue";
 import mixed from "./mixed.vue";
 import tuic from "./tuic.vue";
+import direct from "./direct.vue";
 
 export default {
   name: "basic",
@@ -127,6 +133,7 @@ export default {
     hysteria,
     tun,
     tuic,
+    direct,
     Wireguard,
   },
   data() {

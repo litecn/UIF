@@ -64,6 +64,26 @@ describe('parser:parse to singBoxStyle config', () => {
     expect(res['network']).toBe(undefined)
   });
 
+  it('direct dns-53 inbound with network udp', () => {
+    var rawData = {
+      protocol: "direct",
+      tag: "DNS-53",
+      transport: {
+        setting: {},
+        protocol: 'tcp',
+        tls_type: 'none',
+        tls: {},
+        address: '0.0.0.0',
+        port: 53,
+      },
+      setting: { network: 'udp' },
+    }
+
+    var res = Inbound(rawData);
+    expect(res['type']).toBe('direct')
+    expect(res['network']).toBe('udp')
+  });
+
   it('freedom', () => {
     var rawData = {
       protocol: "freedom",

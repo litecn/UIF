@@ -58,6 +58,11 @@ export function Inbound(uifConfig) {
   var singConfig = Bound(uifConfig)
   singConfig['listen'] = uifConfig['transport']['address'];
   singConfig['listen_port'] = parseInt(uifConfig['transport']['port']);
+
+  // direct inbounds default to tcp+udp; omit the field for that choice
+  if (uifConfig['protocol'] == 'direct' && singConfig['network'] == 'tcp+udp') {
+    delete singConfig['network']
+  }
   // singConfig['sniff'] = true;
 
   if ('multiplex' in singConfig) {
