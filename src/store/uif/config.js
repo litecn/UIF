@@ -122,6 +122,18 @@ export function newDefaultHttpIn() {
   return res;
 }
 
+export function newDefaultDirectIn() {
+  var res = DeepCopy(proxy);
+  res.tag = "DNS-53";
+  res.enabled = false;
+  res.protocol = "direct";
+  res.transport.address = "0.0.0.0";
+  res.transport.port = 53;
+  res.id = uuidv4();
+  res.setting = {};
+  return res;
+}
+
 export function newDefaultTunIn(mode) {
   var res = DeepCopy(proxy);
   res.tag = "Tun VPN";
@@ -180,7 +192,7 @@ function NewDefaultConfig() {
   return {
     outbounds: [],
     subscribe: [],
-    inbounds: [newDefaultHttpIn(), newDefaultTunIn("fakeip")],
+    inbounds: [newDefaultHttpIn(), newDefaultTunIn("fakeip"), newDefaultDirectIn()],
     routes: BuildDefaultRoute(),
   };
 }

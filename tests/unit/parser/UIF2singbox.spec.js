@@ -41,6 +41,29 @@ describe('parser:parse to singBoxStyle config', () => {
 
   });
 
+  it('direct dns-53 inbound', () => {
+    var rawData = {
+      protocol: "direct",
+      tag: "DNS-53",
+      transport: {
+        setting: {},
+        protocol: 'tcp',
+        tls_type: 'none',
+        tls: {},
+        address: '0.0.0.0',
+        port: 53,
+      },
+      setting: {},
+    }
+
+    var res = Inbound(rawData);
+    expect(res['type']).toBe('direct')
+    expect(res['tag']).toBe('DNS-53')
+    expect(res['listen']).toBe('0.0.0.0')
+    expect(res['listen_port']).toBe(53)
+    expect(res['network']).toBe(undefined)
+  });
+
   it('freedom', () => {
     var rawData = {
       protocol: "freedom",

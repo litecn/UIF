@@ -178,6 +178,7 @@ export default {
         "tun",
         "tuic",
         "mixed",
+        "direct",
       ];
     } /*}}}*/,
   },
