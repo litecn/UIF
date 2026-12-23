@@ -679,7 +679,7 @@ export function AddRouteList(res, uifConfig, routeList, isShare) {
       'auth_user', 'protocol', 'network', 'inbound', 'port', 'source_ip_cidr', 'process_name']
     for (var field in copyField) {
       field = copyField[field]
-      if (field in item) {
+      if (field in item && Array.isArray(item[field]) && item[field].length > 0) {
         dnsRule[field] = item[field]
         hasField = true
       }
