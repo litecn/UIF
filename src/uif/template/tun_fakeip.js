@@ -100,7 +100,12 @@ var template = {
       "server": DNS_PROXY
     },
     {
+      "action": "evaluate",
+      "server": DNS_PROXY
+    },
+    {
       "clash_mode": CLASH_MODE_RULE,
+      "match_response": true,
       "rule_set": ["geoip-cn"],
       "server": DNS_LOCAL
     },

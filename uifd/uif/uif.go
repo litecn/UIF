@@ -234,6 +234,34 @@ func MigrateCoreConfig(config string) string {
 				}
 			}
 		}
+
+		// sing-box 1.14.0 removed legacy address-filter fields in DNS
+		// rules: a rule_set rule must be preceded by an evaluate action
+		// and use match_response instead.
+		if GetCurrentCoreVersion() >= "1.14.0" {
+			rules, _ := dns["rules"].([]any)
+			for i, r := range rules {
+				m, ok := r.(map[string]any)
+				if !ok {
+					continue
+				}
+				if _, hasRuleSet := m["rule_set"]; !hasRuleSet {
+					continue
+				}
+				if _, ok := m["match_response"]; ok {
+					continue
+				}
+				m["match_response"] = true
+				if i == 0 || rules[i-1].(map[string]any)["action"] != "evaluate" {
+					rules = append(rules[:i], append([]any{
+						map[string]any{"action": "evaluate", "server": "dns::proxy"},
+					}, rules[i:]...)...)
+				}
+				dns["rules"] = rules
+				changed = true
+				break
+			}
+		}
 	}
 
 	// cache_file.store_dns was renamed from store_rdrc in sing-box 1.14.0;
