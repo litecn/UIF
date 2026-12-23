@@ -44,6 +44,7 @@ import {
   newLoginSession,
   newDefaultHttpIn,
   newDefaultTunIn,
+  newDefaultDirectIn,
   newSub,
 } from "./config";
 
@@ -779,6 +780,13 @@ function GetUIFConfig() {
       state.config = InitSetting(res.data.uif, state.config);
       if (res.data.data != undefined) {
         configObj.state.config = res.data.data;
+      }
+
+      // configs saved before the direct DNS-53 inbound existed lack it;
+      // append a disabled default so it shows up in the inbound list.
+      var inbounds = configObj.state.config.inbounds || [];
+      if (!inbounds.some(function (item) { return item.protocol == "direct"; })) {
+        inbounds.push(newDefaultDirectIn());
       }
 
       if ("lang" in state.config) {
