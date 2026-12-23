@@ -6,7 +6,8 @@ import {
   Outbound
 } from '@/store/uif/parser/uif2singbox.js'
 import {
-  DEFAULT_IP_DNS
+  DEFAULT_LOCAL_IP_DNS,
+  ParseDNSAddress
 } from './tun_fakeip'
 
 import uif from '@/store/uif/uif'
@@ -20,10 +21,9 @@ export var MutipleTemplate = {
   "dns": {
     "servers": [{
       "tag": "dns_direct",
-      "address": DEFAULT_IP_DNS,
+      "address": DEFAULT_LOCAL_IP_DNS,
       "detour": "freedom"
-    }],
-    "independent_cache": true
+    }]
   },
   "outbounds": [{
     'tag': 'freedom',
@@ -46,7 +46,8 @@ export function BuildTestNodeTemplate(uifStyleNodeConfig, isAddHttpInbound) {
     })
   }
 
-  res['dns']['servers'][0]['address'] = DEFAULT_IP_DNS
+  res['dns']['servers'][0]['address'] = DEFAULT_LOCAL_IP_DNS
+  ParseDNSAddress(res['dns']['servers'][0])
   res['endpoints'] = []
   for (var item in uifStyleNodeConfig) {
     var out = Outbound(uifStyleNodeConfig[item])

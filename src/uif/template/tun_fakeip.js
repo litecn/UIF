@@ -47,7 +47,7 @@ var template = {
   "experimental": {
     "cache_file": {
       "enabled": true,
-      "store_rdrc": true,
+      "store_dns": true,
       "rdrc_timeout": DB_TIMEOUT,
     },
     "clash_api": {
@@ -117,8 +117,7 @@ var template = {
       "rewrite_ttl": FAKEIP_TTL,
       "server": DNS_FAKEIP
     }
-    ],
-    "independent_cache": true
+    ]
   },
   "inbounds": [],
   "outbounds": [{
@@ -665,6 +664,7 @@ export function AddRouteList(res, uifConfig, routeList, isShare) {
       "address": usedDNSAddress,
       "detour": outSelector,
     }
+    ParseDNSAddress(dnsServer)
 
     if (addNewDNSClient) {
       dnsServerTag = "DNS::" + outSelector
@@ -737,6 +737,53 @@ export function NewDefaultRuleset(code, isIP) {
   }
 }
 
+export function ParseDNSAddress(item) {
+  var raw = item['address']
+  delete item['address']
+  if (raw == 'local') {
+    item['type'] = 'local'
+    return
+  }
+  if (!raw.includes('://')) {
+    var parts = raw.split(':')
+    item['type'] = 'udp'
+    item['server'] = parts[0]
+    item['server_port'] = parts.length > 1 ? parseInt(parts[1]) : 53
+    return
+  }
+  var u = URLParser(raw)
+  var scheme = u.protocol.replace(':', '')
+  if (scheme == 'dhcp') {
+    item['type'] = 'dhcp'
+    if (u.hostname != '' && u.hostname != 'auto') {
+      item['interface'] = u.hostname
+    }
+    return
+  }
+  if (scheme == 'local') {
+    item['type'] = 'local'
+    return
+  }
+  item['type'] = scheme
+  item['server'] = u.hostname
+  var p = u.port
+  if (p == '') {
+    if (['https', 'quic', 'h3'].includes(scheme)) {
+      p = 443
+    } else if (['udp', 'tcp'].includes(scheme)) {
+      p = 53
+    } else if (['tls'].includes(scheme)) {
+      p = 853
+    }
+  } else {
+    p = parseInt(p)
+  }
+  item['server_port'] = p
+  if (['https', 'h3'].includes(scheme) && u.pathname && u.pathname != '/') {
+    item['path'] = u.pathname
+  }
+}
+
 export function SetDNS(res, uifConfig, isShare) {
   var remote = uifConfig.remoteDNSAddress
   var local = uifConfig.dnsAddress
@@ -762,30 +809,7 @@ export function SetDNS(res, uifConfig, isShare) {
     if (!('address' in item)) {
       continue
     }
-    var u = URLParser(item['address'])
-    delete item['address']
-    var scheme = u.protocol.replace(':', ''); // 去掉冒号
-    item['type'] = scheme
-    item['server'] = u.hostname
-    var p = u.port
-    if (p == '') {
-      if (['https', 'quic', 'h3'].includes(scheme)) {
-        p = 443
-      } else if (['udp', 'tcp'].includes(scheme)) {
-        p = 53
-      } else if (['tls'].includes(scheme)) {
-        p = 853
-      }
-    } else {
-      p = parseInt(p)
-    }
-    item['server_port'] = p
-    if (['https', 'quic', 'h3', 'tls'].includes(scheme)) {
-      item['tls'] = {
-        'enabled': true
-      }
-    }
-
+    ParseDNSAddress(item)
   }
 
   var fakeipSetting = uifConfig['fakeip']
