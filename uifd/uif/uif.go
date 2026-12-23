@@ -706,6 +706,11 @@ func IsNeedAdmin() bool {
 func RunCore() error {
 	CloseCore()
 
+	// RunCore starts the core straight from the saved file, bypassing
+	// ReadCoreConfig; migrate here so legacy configs are repaired on
+	// every start, not only on the first one.
+	ReadCoreConfig()
+
 	CoreProcess = exec.Command(GetCorePath(), "run", "-c", GetCoreConfigPath())
 	CoreProcess.Dir = GetWorkSpace()
 	ProcessSet(CoreProcess)

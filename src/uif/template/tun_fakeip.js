@@ -86,16 +86,6 @@ var template = {
       "server": DNS_LOCAL
     },
     {
-      "inbound": [TUN_TAG_FAKEIP],
-      "query_type": [
-        "A",
-        "AAAA"
-      ],
-      "clash_mode": CLASH_MODE_GLOBAL,
-      "rewrite_ttl": FAKEIP_TTL,
-      "server": DNS_FAKEIP
-    },
-    {
       "clash_mode": CLASH_MODE_GLOBAL,
       "server": DNS_PROXY
     },
@@ -112,15 +102,6 @@ var template = {
     {
       "inbound": [TUN_TAG_REALIP],
       "server": DNS_PROXY
-    },
-    {
-      "query_type": [
-        "A",
-        "AAAA"
-      ],
-      "inbound": [TUN_TAG_FAKEIP],
-      "rewrite_ttl": FAKEIP_TTL,
-      "server": DNS_FAKEIP
     }
     ]
   },
@@ -262,6 +243,22 @@ export function AddTun(res, config) {
 
     res['experimental']['cache_file']['store_fakeip'] = true
     res['dns']['servers'].push(fakeip)
+
+    // fakeip DNS rules only make sense with a fakeip server; add them
+    // here instead of unconditionally in the template.
+    res['dns']['rules'].push({
+      "inbound": [TUN_TAG_FAKEIP],
+      "query_type": ["A", "AAAA"],
+      "clash_mode": CLASH_MODE_GLOBAL,
+      "rewrite_ttl": FAKEIP_TTL,
+      "server": DNS_FAKEIP
+    })
+    res['dns']['rules'].push({
+      "query_type": ["A", "AAAA"],
+      "inbound": [TUN_TAG_FAKEIP],
+      "rewrite_ttl": FAKEIP_TTL,
+      "server": DNS_FAKEIP
+    })
 
     var route = res['route']['rules'][7];
     route['ip_cidr'] = fakeRange

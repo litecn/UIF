@@ -181,6 +181,17 @@ func TestHTTPWithPort(t *testing.T) {
 	fmt.Println(HTTPWithProxyPort("http://127.0.0.1:9192/proxies?", "", "", "", ""))
 }
 
+func TestMigrateCoreConfigFakeip(t *testing.T) {
+	// dns rules referencing dns::fakeip without a fakeip server must get
+	// one appended, otherwise sing-box 1.14.10 refuses to start.
+	broken := `{"dns": {"servers": [{"tag": "dns::local", "type": "https", "server": "223.5.5.5", "server_port": 443, "path": "/dns-query"}], "final": "dns::local", "rules": [{"server": "dns::fakeip"}]}}`
+	migrated := MigrateCoreConfig(broken)
+	assert.Contains(t, migrated, `"tag":"dns::fakeip"`)
+	assert.Contains(t, migrated, `"type":"fakeip"`)
+	// idempotent: a second pass must not add another server
+	assert.Equal(t, migrated, MigrateCoreConfig(migrated))
+}
+
 func TestDeleteVersionDir(t *testing.T) {
 	DeleteVersionDir("24.11.24", "/Applications/UIF.app/Contents/MacOS/uifd")
 }
