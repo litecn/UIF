@@ -148,7 +148,9 @@ var template = {
       "tag": "geoip-cn",
       "format": "binary",
       "url": "https://fastly.jsdelivr.net/gh/SagerNet/sing-geoip@rule-set/geoip-cn.srs",
-      "download_detour": DB_OUT,
+      "http_client": {
+        "detour": DB_OUT
+      },
       "update_interval": DB_TIMEOUT
     },],
     "final": NOT_CN_TAG,
@@ -706,7 +708,9 @@ export function AddRouteList(res, uifConfig, routeList, isShare) {
       "tag": adName,
       "format": "source",
       "url": "https://gcore.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Singbox.json",
-      "download_detour": "proxy",
+      "http_client": {
+        "detour": "proxy"
+      },
       "update_interval": DB_TIMEOUT,
     })
     route.push({
@@ -730,7 +734,9 @@ export function NewDefaultRuleset(code, isIP) {
     'set': {
       "tag": t,
       "url": u,
-      "download_detour": DB_OUT,
+      "http_client": {
+        "detour": DB_OUT
+      },
 
       "type": "remote",
       "format": "binary",

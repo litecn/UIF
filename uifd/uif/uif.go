@@ -264,6 +264,24 @@ func MigrateCoreConfig(config string) string {
 		}
 	}
 
+	// sing-box 1.14.0 deprecated download_detour on remote rule-sets;
+	// the detour now lives in http_client.
+	if GetCurrentCoreVersion() >= "1.14.0" {
+		if route, ok := root["route"].(map[string]any); ok {
+			if sets, ok := route["rule_set"].([]any); ok {
+				for _, s := range sets {
+					if m, ok := s.(map[string]any); ok {
+						if detour, ok := m["download_detour"]; ok {
+							delete(m, "download_detour")
+							m["http_client"] = map[string]any{"detour": detour}
+							changed = true
+						}
+					}
+				}
+			}
+		}
+	}
+
 	// cache_file.store_dns was renamed from store_rdrc in sing-box 1.14.0;
 	// keep the field matching the core version in use.
 	if exp, ok := root["experimental"].(map[string]any); ok {
