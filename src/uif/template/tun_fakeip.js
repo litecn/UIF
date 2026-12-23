@@ -242,21 +242,19 @@ export function AddTun(res, config) {
     var ipv6Address = setting['inet6_address'];
     var ipv6Range = setting['inet6_range']
     if (ipv6Address != undefined && ipv6Address != '' && ipv6Range != undefined && ipv6Range != '') {
-      fakeip['inet6_range'] = ipv6Range
       tun['address'].push(ipv6Address)
       fakeRange.push(ipv6Range)
     }
 
-    // fakeip['enabled'] = true
     fakeip['type'] = 'fakeip'
     fakeip['tag'] = DNS_FAKEIP
     fakeip['inet4_range'] = setting['inet4_range']
-    fakeip['inet6_range'] = 'fc00::/18'
-    // fakeip['rewrite_ttl'] = 60
+    if (ipv6Range != undefined && ipv6Range != '') {
+      fakeip['inet6_range'] = ipv6Range
+    }
 
     res['experimental']['cache_file']['store_fakeip'] = true
     res['dns']['servers'].push(fakeip)
-    // res['dns']['fakeip'] = fakeip
 
     var route = res['route']['rules'][7];
     route['ip_cidr'] = fakeRange
@@ -820,17 +818,16 @@ export function SetDNS(res, uifConfig, isShare) {
     var ipv6Range = fakeipSetting['inet6_range']
     if (ipv6Address != undefined && ipv6Address != '' && ipv6Range != undefined && ipv6Range != '') {
       fakeip['inet6_range'] = ipv6Range
-      tun['address'].push(ipv6Address)
       fakeRange.push(ipv6Range)
     }
     fakeipSetting['range_cidr'] = fakeRange
 
-    // fakeip['enabled'] = true
     fakeip['type'] = 'fakeip'
     fakeip['tag'] = DNS_FAKEIP
     fakeip['inet4_range'] = fakeipSetting['inet4_range']
-    fakeip['inet6_range'] = 'fc00::/18'
-    // fakeip['rewrite_ttl'] = 60
+    if (ipv6Range != undefined && ipv6Range != '') {
+      fakeip['inet6_range'] = ipv6Range
+    }
 
     res['experimental']['cache_file']['store_fakeip'] = fakeipSetting['store_fakeip']
     res['dns']['servers'].push(fakeip)
