@@ -24,34 +24,6 @@ jobs:
           NODE_OPTIONS: "--openssl-legacy-provider"
         run: npm run build:stage
 
-      - name: Delete All Releases
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          releases=$(curl -s -H "Authorization: token $GITHUB_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/releases" | jq -r '.[].id')
-
-          for release_id in $releases; do
-            echo "Deleting release ID: $release_id"
-            curl -s -X DELETE -H "Authorization: token $GITHUB_TOKEN" \
-              "https://api.github.com/repos/${{ github.repository }}/releases/$release_id"
-          done
-
-      # 3. 删除所有 Tags
-      - name: Delete All Tags
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tags=$(curl -s -H "Authorization: token $GITHUB_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/git/refs/tags" | jq -r '.[].ref')
-
-          for tag in $tags; do
-            tag_name=$(echo $tag | sed 's|refs/tags/||')
-            echo "Deleting tag: $tag_name"
-            curl -s -X DELETE -H "Authorization: token $GITHUB_TOKEN" \
-              "https://api.github.com/repos/${{ github.repository }}/git/refs/tags/$tag_name"
-          done
-
       - run: cp -R ./dist/ ./uifd/web_dist/
 
       - uses: goreleaser/goreleaser-action@v4
@@ -108,20 +80,6 @@ jobs:
         with:
           name: release_dmg
           path: "./uif-darwin-arm64.dmg"
-
-      # build home page
-      - name: Update page
-        run: |
-          cd dist
-          ls
-          git init
-          git config --global user.name 'UIF'
-          git config --global user.email 'UIforFreedom@proton.me'
-          git config --global init.defaultBranch 'master'
-          git add --all
-          git remote add origin https://${{ secrets.UIF_TOKEN }}@github.com/UIforFreedom/UIforFreedom.github.io.git
-          git commit -am "auto update"
-          git push origin master --force
 
   build_windows_setup:
     needs: [build_uif]
@@ -217,24 +175,3 @@ jobs:
         with:
           name: release_setup
           path: ./doc/static/assets/release/
-
-      # build doc
-      - run: |
-          cd ./doc
-          npm install
-          npm run build
-          ls
-      - name: Update Doc
-        run: |
-          cd ./doc/build
-          git init
-          # git lfs install
-          # git lfs track "*.mp4"
-          # git lfs track "*.tar"
-          git config --global user.name 'UIF'
-          git config --global user.email 'UIF@uif.org'
-          git config --global init.defaultBranch 'master'
-          git add --all
-          git remote add origin https://${{ secrets.UIF_TOKEN }}@github.com/UIforFreedom/UIF_help.git
-          git commit -am "auto update"
-          git push origin master --force
