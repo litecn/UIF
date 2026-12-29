@@ -1,6 +1,11 @@
 'use strict'
 const path = require('path')
+const fs = require('fs')
+const webpack = require('webpack')
 const defaultSettings = require('./src/settings.js')
+
+// Single source of truth for the app version: uifd/version/uif.txt
+const uifVersion = fs.readFileSync(path.resolve(__dirname, 'uifd/version/uif.txt'), 'utf8').trim()
 
 function resolve(dir) {
   return path.join(__dirname, dir)
@@ -42,6 +47,11 @@ module.exports = {
     // provide the app's title in webpack's name field, so that
     // it can be accessed in index.html to inject the correct title.
     name: name,
+    plugins: [
+      new webpack.DefinePlugin({
+        'process.env.VUE_APP_UIF_VERSION': JSON.stringify(uifVersion)
+      })
+    ],
     resolve: {
       alias: {
         '@': resolve('src')

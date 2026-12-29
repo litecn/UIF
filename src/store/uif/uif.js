@@ -86,7 +86,7 @@ var defaultState = {
     isConnecting: false,
     path: "",
     version: "-",
-    web_version: "26.03.11",
+    web_version: process.env.VUE_APP_UIF_VERSION || "dev",
     coreVersion: "-",
     ip: "127.0.0.1",
     coreStatus: 3,
