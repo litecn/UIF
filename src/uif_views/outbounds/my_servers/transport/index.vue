@@ -264,6 +264,7 @@ export default {
         "hysteria",
         "hysteria2",
         "tuic",
+        "anytls",
       ];
 
       if (bindList.includes(this.outbound_obj.protocol)) {
@@ -285,7 +286,7 @@ export default {
       );
     },
     getUsableStream() {
-      var hasTransport = ["vmess", "trojan", "vless"];
+      var hasTransport = ["vmess", "trojan", "vless", "anytls"];
       if (hasTransport.includes(this.outbound_obj.protocol)) {
         return ["tcp", "ws", "grpc", "quic", "httpupgrade"];
       }

@@ -61,6 +61,11 @@
       :outbound_obj="outbound_obj"
     />
 
+    <anytls
+      v-if="outbound_obj.protocol == 'anytls'"
+      :outbound_obj="outbound_obj"
+    />
+
     <shadowtls
       v-if="outbound_obj.protocol == 'shadowtls'"
       :outbound_obj="outbound_obj"
@@ -107,6 +112,7 @@ import socks from "./socks.vue";
 import shadowsocks from "./shadowsocks.vue";
 import vless from "./vless.vue";
 import trojan from "./trojan.vue";
+import anytls from "./anytls.vue";
 import shadowtls from "./shadow.vue";
 import hysteria from "./hysteria.vue";
 import hysteria2 from "./hysteria2.vue";
@@ -128,6 +134,7 @@ export default {
     shadowsocks,
     vless,
     trojan,
+    anytls,
     hysteria2,
     shadowtls,
     hysteria,
@@ -148,9 +155,14 @@ export default {
       this.outbound_obj.setting = {};
       this.outbound_obj.transport.protocol = "tcp";
       if (
-        ["hysteria", "hysteria2", "tuic", "trojan", "vless"].includes(
-          this.outbound_obj.protocol,
-        )
+        [
+          "hysteria",
+          "hysteria2",
+          "tuic",
+          "trojan",
+          "vless",
+          "anytls",
+        ].includes(this.outbound_obj.protocol)
       ) {
         this.outbound_obj.transport.tls_type = "tls";
       } else {
@@ -171,6 +183,7 @@ export default {
           "vless",
           "tuic",
           "wireguard",
+          "anytls",
         ];
       }
       return [
@@ -186,6 +199,7 @@ export default {
         "tuic",
         "mixed",
         "direct",
+        "anytls",
       ];
     } /*}}}*/,
   },

@@ -741,7 +741,7 @@ export function ParseInboud2Outboud(uifInboud) {
     var address = item['transport']['address']
     var protocol = item['protocol']
     if (!item['enabled'] ||
-      !['hysteria2', 'trojan', 'vmess', 'shadowsocks', 'tuic', 'vless', 'hysteria'].includes(protocol) ||
+      !['hysteria2', 'trojan', 'vmess', 'shadowsocks', 'tuic', 'vless', 'hysteria', 'anytls'].includes(protocol) ||
       address.includes('127.0.0.1')) {
       continue
     }

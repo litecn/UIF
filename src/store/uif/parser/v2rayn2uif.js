@@ -24,7 +24,8 @@ function V2rayN2UIF2(rawData) {
     'trojan-go:': 'trojan',
     'hysteria2:': 'hysteria2',
     'vless:': 'vless',
-    'vmess:': 'vmess'
+    'vmess:': 'vmess',
+    'anytls:': 'anytls',
   }
   rawData = rawData.split('\n')
   for (var item in rawData) {
@@ -47,7 +48,7 @@ function V2rayN2UIF2(rawData) {
       continue
     }
     var protocol = protocolMap[url.protocol]
-    if (!['shadowsocks', 'trojan', 'vmess', 'hysteria2', 'vless'].includes(protocol)) {
+    if (!['shadowsocks', 'trojan', 'vmess', 'hysteria2', 'vless', 'anytls'].includes(protocol)) {
       continue
     }
     if (protocol == 'shadowsocks') {

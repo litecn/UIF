@@ -387,6 +387,14 @@
                 >
 
                 <el-dropdown-item
+                  icon="el-icon-picture-outline"
+                  @click.native="ShowShareQRCode(scope.row, 'anytls')"
+                  >{{
+                    $translator({ cn: "AnyTLS 二维码", en: "Config" })
+                  }}</el-dropdown-item
+                >
+
+                <el-dropdown-item
                   icon="el-icon-delete"
                   @click.native="Delete(scope.row, 'users')"
                   >{{
@@ -849,6 +857,9 @@ export default {
     BuildHy2Share(row) {
       return `hysteria2://${row.id}@${row.id}.${row.domain_id}:1443/?insecure=1#${encodeURIComponent(row.name)}`;
     },
+    BuildAnytlsShare(row) {
+      return `anytls://${row.id}@${row.id}.${row.domain_id}:1443/?insecure=1#${encodeURIComponent(row.name)}`;
+    },
     WithTimeout(promise, timeoutMs, timeoutMessage) {
       return Promise.race([
         promise,
@@ -878,6 +889,9 @@ export default {
       } else if (shareType == "hy2") {
         text = this.BuildHy2Share(row);
         title = `[${row.name}] - Hy2 二维码`;
+      } else if (shareType == "anytls") {
+        text = this.BuildAnytlsShare(row);
+        title = `[${row.name}] - AnyTLS 二维码`;
       } else if (shareType == "v2") {
         text = this.BuildV2VmessShare(row);
         title = `[${row.name}] - V2 二维码`;
@@ -1007,6 +1021,21 @@ export default {
           t.$message({
             showClose: true,
             message: "HY2 已复制到剪切板\n",
+            type: "success",
+          });
+        },
+        function () {},
+      );
+    },
+    CopyAnytlsShare(row) {
+      var r = this.BuildAnytlsShare(row);
+
+      var t = this;
+      this.$copyText(r).then(
+        function () {
+          t.$message({
+            showClose: true,
+            message: "AnyTLS 已复制到剪切板\n",
             type: "success",
           });
         },
