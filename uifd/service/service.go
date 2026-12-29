@@ -111,13 +111,34 @@ func TestNode(w http.ResponseWriter, r *http.Request) {
 	uif.TestMultipleNode(conn)
 }
 
-func TryOpenPort(i string) {
+func TryOpenPort(i string, password string) {
 	var inboudPorts []string
 	json.Unmarshal([]byte(i), &inboudPorts)
-	for _, v := range inboudPorts {
-		uif.AllowPort(v, "tcp")
-		uif.AllowPort(v, "udp")
+	if len(inboudPorts) == 0 {
+		return
 	}
+	// Run firewall port opening asynchronously so the /run_core HTTP response
+	// is never blocked by a sudo password prompt. Errors are logged only.
+	go func() {
+		if err := uif.AllowPorts(inboudPorts, password); err != nil {
+			uif.WriteLog("open ports error: " + err.Error())
+		}
+	}()
+}
+
+// SudoPortsNeeded reports which of the given ports still need a firewall rule
+// and whether the current platform requires a sudo password to add them.
+// The frontend uses this to decide whether to prompt the user for a password.
+func SudoPortsNeeded(i string) string {
+	var inboudPorts []string
+	json.Unmarshal([]byte(i), &inboudPorts)
+	needSudo := uif.SudoPasswordNeeded() && len(inboudPorts) > 0
+	res := map[string]any{
+		"needSudo": needSudo,
+		"ports":    inboudPorts,
+	}
+	out, _ := json.Marshal(res)
+	return string(out)
 }
 
 func Service(w http.ResponseWriter, r *http.Request) {
@@ -141,13 +162,19 @@ func Service(w http.ResponseWriter, r *http.Request) {
 		uif.SaveShareConfig(shareConfig)
 		uif.SetCoreAutoRestartTicker()
 	} else if path == "/run_core" {
-		TryOpenPort(r.FormValue("inboudPorts"))
+		TryOpenPort(r.FormValue("inboudPorts"), r.FormValue("sudoPassword"))
 		config := r.FormValue("config")
 		uif.SaveCoreConfig(config)
 		if uif.IsMacos() && uif.IsUseTun() {
 			uif.SetOsDNS(false, "")
 		}
 		uif.RunCore()
+	} else if path == "/sudo_ports" {
+		res = SudoPortsNeeded(r.FormValue("inboudPorts"))
+	} else if path == "/open_ports" {
+		// Frontend sends the sudo password here to open firewall ports.
+		TryOpenPort(r.FormValue("inboudPorts"), r.FormValue("sudoPassword"))
+		res = `{"status":0}`
 	} else if path == "/close_core" {
 		uif.CloseCore()
 	} else if path == "/auto_startup" {

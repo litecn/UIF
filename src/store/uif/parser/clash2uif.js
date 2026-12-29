@@ -49,6 +49,7 @@ export function ParseOutbound(item) {
     'hysteria2': 'hysteria2',
     'tuic': 'tuic',
     'vless': 'vless',
+    'anytls': 'anytls',
   };
   if (!(protocol in protocolMap)) {
     console.log(protocol + ' is not supported.')
@@ -59,7 +60,7 @@ export function ParseOutbound(item) {
   var tlsSetting = {};
   var protocolSetting = {};
   var networkSetting = {};
-  if (['trojan', 'hysteria2', 'hysteria', 'tuic', 'vless', 'tuic'].includes(protocol) || ('tls' in item && item['tls'])) {
+  if (['trojan', 'hysteria2', 'hysteria', 'tuic', 'vless', 'tuic', 'anytls'].includes(protocol) || ('tls' in item && item['tls'])) {
     var temp = ParseTLS(item)
     tlsType = temp[0]
     tlsSetting = temp[1]
@@ -198,6 +199,17 @@ export function ParseOutbound(item) {
       protocolSetting['flow'] = item['flow']
     }
     protocolSetting['uuid'] = item['uuid']
+  } else if (protocol == 'anytls') {
+    protocolSetting['password'] = String(item['password'])
+    if ('idle-session-check-interval' in item) {
+      protocolSetting['idle_session_check_interval'] = item['idle-session-check-interval']
+    }
+    if ('idle-session-timeout' in item) {
+      protocolSetting['idle_session_timeout'] = item['idle-session-timeout']
+    }
+    if ('min-idle-session' in item) {
+      protocolSetting['min_idle_session'] = item['min-idle-session']
+    }
   }
   return {
     tag: item['name'],

@@ -64,6 +64,10 @@ export function In2Out(inputJson) {
     DeleteKeyFromDict('masquerade', proxySetting)
   } else if (proxyProtocol == 'trojan') {
     DeleteKeyFromDict('fallback', proxySetting)
+  } else if (proxyProtocol == 'anytls') {
+    DeleteKeyFromDict('idle_session_check_interval', proxySetting)
+    DeleteKeyFromDict('idle_session_timeout', proxySetting)
+    DeleteKeyFromDict('min_idle_session', proxySetting)
   } else if (proxyProtocol == 'shadowtls') {
     proxySetting = {
       version: proxySetting['version'],
