@@ -1,21 +1,46 @@
 name: Release
 
-on: [push]
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v26.12.30)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
 jobs:
   build_uif:
     name: Build and Release
     runs-on: macos-latest
-    permissions: write-all
-    if: startsWith(github.ref, 'refs/tags/') && contains(github.event.head_commit.message, 'auto update')
+    env:
+      VERSION: ${{ github.event_name == 'push' && github.ref_name || github.event.inputs.tag }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERSION }}
+          fetch-depth: 1
 
       - uses: actions/setup-go@v5
         with:
           go-version: "1.21"
-      - uses: actions/setup-node@v3
+      - uses: actions/setup-node@v4
         with:
           node-version: "22.2.0"
+
+      - name: Verify version matches tag
+        run: |
+          EXPECTED="${VERSION#v}"
+          ACTUAL="$(cat ./uifd/version/uif.txt)"
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "Tag $VERSION does not match uifd/version/uif.txt ($ACTUAL)"
+            exit 1
+          fi
 
       - run: npm install --force
 
@@ -38,72 +63,102 @@ jobs:
           go build -o build.exe ./build_service
           ./build.exe
           ls
-          goreleaser --skip-validate
+          goreleaser --skip=validate,publish,release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: |
-          echo "ui4freedom.org" >> ./dist/CNAME
-          mkdir ./dist/releases/
+      - name: Stage packages
+        run: |
+          mkdir -p ./dist/releases/
           cp ./uifd/dist/uif-* ./dist/releases/
-          cp ./uifd/dist/uif-* ./doc/static/assets/release/
-          cp ./uifd/ui4freedom* ./doc/static/assets/release/
-          cp ./uifd/uiforfreedom* ./doc/static/assets/release/
-          cp ./uifd/linux_install.sh ./doc/static/assets/release/
-          cp ./uifd/version/* ./doc/static/assets/release/version
+          echo "$VERSION" > ./dist/releases/version.txt
+
+      - name: Generate release notes
+        run: |
+          cat > ./dist/releases/body.md <<'EOF'
+          ## UIF __VER__
+
+          ### 下载
+
+          | 平台 | 文件 |
+          | --- | --- |
+          | Linux x86_64 | uif-linux-amd64.tar.gz |
+          | Linux arm64 | uif-linux-arm64.tar.gz |
+          | Linux armv7 | uif-linux-armv7.tar.gz |
+          | Linux mipsle | uif-linux-mipsle_hardfloat.tar.gz |
+          | Windows x86_64 | uif-windows-amd64.zip / uif-windows-amd64-setup.exe |
+          | macOS (Apple Silicon) | uif-darwin-arm64.tar.gz |
+
+          Linux 一键安装：
+
+          ```bash
+          curl -L https://raw.githubusercontent.com/litecn/UIF/cokvr/uifd/linux_install.sh | bash
+          ```
+
+          ---
+
+          ## UIF __VER__
+
+          ### Download
+
+          | Platform | File |
+          | --- | --- |
+          | Linux x86_64 | uif-linux-amd64.tar.gz |
+          | Linux arm64 | uif-linux-arm64.tar.gz |
+          | Linux armv7 | uif-linux-armv7.tar.gz |
+          | Linux mipsle | uif-linux-mipsle_hardfloat.tar.gz |
+          | Windows x86_64 | uif-windows-amd64.zip / uif-windows-amd64-setup.exe |
+          | macOS (Apple Silicon) | uif-darwin-arm64.tar.gz |
+
+          This release is built automatically by GitHub Actions.
+          EOF
+          sed -i '' "s/__VER__/$VERSION/g" ./dist/releases/body.md
+
+      - name: Upload packages to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.VERSION }}
+          name: "UIF ${{ env.VERSION }}"
+          body_path: ./dist/releases/body.md
+          files: |
+            ./dist/releases/uif-*
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release_cache
-          path: ./doc/static/assets/release/
-
-      # buiild dmg
-      - run: |
-          mkdir ./dmg_temp/
-          tar -zxvf ./doc/static/assets/release/uif-darwin-arm64.tar.gz -C ./dmg_temp/
-          mv ./dmg_temp/uif-darwin-arm64/* ./UIF.app/Contents/MacOS/
-          npm install --global create-dmg
-          create-dmg UIF.app --identity=false
-        continue-on-error: true
-
-      - run: |
-          mv "./UIF 1.0.dmg" "./uif-darwin-arm64.dmg"
-
-      - name: Upload dmg to release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ./uif-darwin-arm64.dmg
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release_dmg
-          path: "./uif-darwin-arm64.dmg"
+          path: ./dist/releases/
+          include-hidden-files: true
 
   build_windows_setup:
     needs: [build_uif]
     name: Build Windows Setup
     runs-on: windows-latest
-    permissions: write-all
+    env:
+      VERSION: ${{ github.event_name == 'push' && github.ref_name || github.event.inputs.tag }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERSION }}
+          fetch-depth: 1
 
-      - name: Download release
+      - name: Download release cache
         uses: actions/download-artifact@v4
         with:
           name: release_cache
           path: ./uifd/saved/
 
-      - name: Download zip from Latest Release
+      - name: Unzip windows package
         run: |
           cd uifd
           Expand-Archive -Path "./saved/uif-windows-amd64.zip" -DestinationPath "./saved/"
           echo "true" > ./saved/uif-windows-amd64/useSimplified
 
-      - run: |
-          cd ./uifd
-          ls
+      - name: Set version in uif.iss
+        run: |
+          $ver = (Get-Content ./uifd/saved/version.txt).Trim()
+          (Get-Content ./uifd/uif.iss) -replace '^AppVersion=.*', "AppVersion=$ver" | Set-Content ./uifd/uif.iss
+          Select-String -Path ./uifd/uif.iss -Pattern '^AppVersion='
 
       - name: Compile .ISS to .EXE Installer
         uses: Minionguyjpro/Inno-Setup-Action@11b1cb96144a501c6580661c8d0bdf4bb790171c
@@ -117,8 +172,8 @@ jobs:
 
       - name: Upload setup.exe to release
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
+          tag_name: ${{ env.VERSION }}
           files: ./uifd/Output/uif-windows-amd64-setup.exe
 
       - name: Upload setup artifacts
@@ -126,4 +181,3 @@ jobs:
         with:
           name: release_setup
           path: ./uifd/Output/uif-windows-amd64-setup.exe
-
