@@ -32,7 +32,8 @@ import {
 
 import {
   Notification,
-  Message
+  Message,
+  MessageBox
 } from "element-ui";
 
 import moment from "moment";
@@ -845,6 +846,55 @@ function InitSimple() {
   SaveUIFConfig();
 }
 
+// AskSudoPassword prompts the user for their sudo password so the backend can
+// add firewall rules (pfctl / iptables / firewall-cmd) for public inbound
+// ports. Returns a Promise resolving to the password string, or null if the
+// user cancels. The password is only held in memory for this request.
+function AskSudoPassword() {
+  return new Promise((resolve) => {
+    MessageBox.prompt(
+      Translator({
+        cn: "开放防火墙端口需要管理员权限，请输入系统密码：",
+        en: "Opening firewall ports requires admin rights. Enter your system password:",
+      }),
+      Translator({
+        cn: "需要管理员权限",
+        en: "Admin password required",
+      }),
+      {
+        confirmPassword: false,
+        inputType: "password",
+        showCancelButton: true,
+        cancelButtonText: Translator({ cn: "取消", en: "Cancel" }),
+        confirmButtonText: Translator({ cn: "确定", en: "OK" }),
+      },
+    )
+      .then(({ value }) => resolve(value || null))
+      .catch(() => resolve(null));
+  });
+}
+
+// CheckSudoNeeded asks the backend whether any of the given public inbound
+// ports require a sudo password to open the firewall. Resolves to true when a
+// password prompt should be shown.
+function CheckSudoNeeded(inboudPorts) {
+  return MyPost(state.apiAddress + "/sudo_ports", {
+    inboudPorts: inboudPorts,
+  })
+    .then((res) => {
+      var data = res.data;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch (e) {
+          return false;
+        }
+      }
+      return !!(data && data.needSudo);
+    })
+    .catch(() => false);
+}
+
 function ApplyCoreConfig() {
   if (!state.connection.isConnected) {
     return;
@@ -873,23 +923,44 @@ function ApplyCoreConfig() {
     config: coreConfig,
     inboudPorts: inboudPorts,
   };
-  MyPost(state.apiAddress + "/run_core", content)
-    .then(function (_) {
-      Message({
-        type: "success",
-        message: Translator({
-          cn: "内核已更新！",
-          en: "Core Updated.",
-        }),
+
+  // Firewall port opening may need an elevated (sudo) command on macOS/Linux.
+  // Ask for the password up front so the backend never blocks on a prompt.
+  // The core is restarted regardless; only the firewall rule depends on this.
+  var doRunCore = function (sudoPassword) {
+    if (sudoPassword) {
+      content.sudoPassword = sudoPassword;
+    }
+    MyPost(state.apiAddress + "/run_core", content)
+      .then(function (_) {
+        Message({
+          type: "success",
+          message: Translator({
+            cn: "内核已更新！",
+            en: "Core Updated.",
+          }),
+        });
+        ClashConnection();
+      })
+      .catch(function (error) {
+        console.log(error);
+        Message.error({
+          message: "Core Update Failed: " + error,
+        });
       });
-      ClashConnection();
-    })
-    .catch(function (error) {
-      console.log(error);
-      Message.error({
-        message: "Core Update Failed: " + error,
-      });
+  };
+
+  CheckSudoNeeded(inboudPorts).then(function (needSudo) {
+    if (!needSudo) {
+      doRunCore(null);
+      return;
+    }
+    AskSudoPassword().then(function (password) {
+      // Even if the user cancels, still apply the core config; the backend
+      // will attempt the firewall rule without a password and log any error.
+      doRunCore(password);
     });
+  });
 }
 
 // save and apply UIF config, then apply this config to core config.
