@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -16,8 +17,22 @@ const sudoTimeout = 15 * time.Second
 // SudoPasswordNeeded reports whether the current platform needs an elevated
 // (sudo) command to open a firewall port. Windows uses PowerShell which
 // typically runs elevated already; macOS and Linux firewall tools need sudo.
+// When the process already runs as root, sudo is a no-op and no password is
+// required, so we report false to avoid prompting the user unnecessarily.
 func SudoPasswordNeeded() bool {
+	if IsRoot() {
+		return false
+	}
 	return IsMacos() || IsLinux()
+}
+
+// IsRoot reports whether the current process runs with root (uid 0)
+// privileges. On Windows there is no uid concept, so it returns false.
+func IsRoot() bool {
+	if IsWindows() {
+		return false
+	}
+	return os.Geteuid() == 0
 }
 
 // runSudo runs args through sudo, feeding password via stdin when non-empty
