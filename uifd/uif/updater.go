@@ -82,7 +82,7 @@ func CheckUIFIsNeedUpdate() string {
 }
 
 func DownloadNewestUIF() error {
-	url := "https://github.com/UIforFreedom/UIF/releases/download/"
+	url := "https://github.com/litecn/UIF/releases/download/"
 	newestVersion := GetNewestUIFVersion()
 	url += "v" + newestVersion + "/"
 	name := "uif-"
@@ -207,13 +207,13 @@ func UpdateCoreVersion(version string) {
 }
 
 func GetNewestCoreVersion() string {
-	res, _, _ := HTTPGetProxy("https://raw.githubusercontent.com/UIforFreedom/UIF/master/uifd/version/core.txt")
+	res, _, _ := HTTPGetProxy("https://raw.githubusercontent.com/litecn/UIF/cokvr/uifd/version/core.txt")
 	res = strings.Split(res, "\n")[0]
 	return res
 }
 
 func GetNewestUIFVersion() string {
-	res, _, _ := HTTPGetProxy("https://raw.githubusercontent.com/UIforFreedom/UIF/master/uifd/version/uif.txt")
+	res, _, _ := HTTPGetProxy("https://raw.githubusercontent.com/litecn/UIF/cokvr/uifd/version/uif.txt")
 	res = strings.Split(res, "\n")[0]
 	return res
 }
