@@ -941,6 +941,7 @@ function ApplyCoreConfig() {
           }),
         });
         ClashConnection();
+        WatchCoreStartup();
       })
       .catch(function (error) {
         console.log(error);
@@ -961,6 +962,46 @@ function ApplyCoreConfig() {
       doRunCore(password);
     });
   });
+}
+
+// After a core restart, poll the backend status for a short while. The core
+// may exit immediately (e.g. a bad rule_set URL returns 404), which otherwise
+// only shows up on the dashboard page.
+function WatchCoreStartup() {
+  var attempts = 0;
+  var warned = false;
+  var check = function () {
+    if (!state.connection.isConnected) {
+      return;
+    }
+    attempts++;
+    MyPost(state.apiAddress + "/connect", {})
+      .then(function (res) {
+        if (!res.data || "status" in res.data) {
+          return;
+        }
+        UpdateInfo(res);
+        if (res.data.coreStatus == 1 && !warned) {
+          warned = true;
+          Notification({
+            message: Translator({
+              cn: "内核启动失败！请检查配置（如 geoip/geosite 代码是否填错）后查看主页日志",
+              en: "Core failed to start! Check your config (e.g. wrong geoip/geosite code) and see the dashboard log.",
+            }),
+            type: "error",
+            duration: 8000,
+          });
+        }
+        if (warned || attempts >= 10) {
+          return;
+        }
+        setTimeout(check, 1000);
+      })
+      .catch(function (e) {
+        console.log(e);
+      });
+  };
+  setTimeout(check, 1000);
 }
 
 // save and apply UIF config, then apply this config to core config.
